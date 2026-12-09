@@ -44,11 +44,26 @@ The server uses [`@libsql/client`](https://docs.turso.tech/sdk/ts/reference), so
 
 Never commit `.env` (it's git-ignored) — the token gives full access to the database.
 
+### Use a Turso database created through Vercel
+Vercel's Turso integration (Storage → Turso Cloud) provides the same two settings,
+`TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`, so no code changes are needed:
+1. In the Vercel dashboard: **Storage → Create Database → Turso Cloud**, then **Connect** it to your project.
+2. In this folder: `npm i -g vercel`, `vercel login`, `vercel link` (choose that project), then
+   `vercel env pull .env.development.local`.
+   The server reads `.env.development.local` automatically, and it takes priority over `.env`.
+3. `npm run db:check` should now show the Vercel database (empty, tables created automatically).
+4. **Moving your existing data across:** before step 2, run `npm run db:pull` to download a copy from your
+   current database (`server/data/lineage-from-turso-<time>.db`); after step 3, upload it with
+   `npm run db:push -- server/data/lineage-from-turso-<time>.db`. Images are included.
+5. `npm run dev` — the log shows which database is in use.
+
+Settings files (earlier ones win): `.env.local` → `.env.development.local` → `.env`.
+
 ### Database commands
 | Command | What it does |
 | --- | --- |
 | `npm run db:check` | Connect with the current `.env`, apply migrations, print row counts |
-| `npm run db:push` | Copy the local file up to Turso |
+| `npm run db:push` | Copy the local file up to Turso (`npm run db:push -- <file>` copies another file, e.g. one from `db:pull`) |
 | `npm run db:pull` | Copy Turso down into a new local file (`server/data/lineage-from-turso-<time>.db`) |
 | `npm run db:backup` | Snapshot of the current database (local or Turso), images included → `server/data/backups/<time>/lineage.db` |
 

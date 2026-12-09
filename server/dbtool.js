@@ -3,11 +3,12 @@
  *
  *   npm run db:check              Connect using .env, apply migrations, show row counts
  *   npm run db:push               Copy the local file (server/data/lineage.db) UP to Turso
+ *   npm run db:push -- <file>     Copy another database file up instead (e.g. one made by db:pull)
  *   npm run db:push -- --force    …even if the Turso database already has accounts (merges, keeps existing rows)
  *   npm run db:pull               Copy Turso DOWN into a new local file (server/data/lineage-from-turso-<time>.db)
  *   npm run db:backup [-- dir]    Snapshot of the current database (local or Turso), images included
  */
-import 'dotenv/config';
+import './env.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -23,7 +24,7 @@ const localConfig = (file = DB_FILE) => ({ url: pathToFileURL(file).href });
 function tursoConfig() {
   const url = process.env.TURSO_DATABASE_URL?.trim();
   if (!url) {
-    console.error('TURSO_DATABASE_URL is not set. Copy .env.example to .env and fill in your Turso URL and token.');
+    console.error('TURSO_DATABASE_URL is not set. Run "vercel env pull .env.development.local", or copy .env.example to .env and fill in your Turso URL and token.');
     process.exit(1);
   }
   return { url, authToken: process.env.TURSO_AUTH_TOKEN?.trim() || undefined };
@@ -88,8 +89,9 @@ async function main() {
     }
 
     case 'push': {
-      if (!fs.existsSync(DB_FILE)) throw new Error(`No local database at ${DB_FILE}`);
-      const source = createClient(localConfig());
+      const sourceFile = arg ? path.resolve(arg) : DB_FILE;
+      if (!fs.existsSync(sourceFile)) throw new Error(`No database file at ${sourceFile}`);
+      const source = createClient(localConfig(sourceFile));
       const target = createClient(tursoConfig());
       await migrate(source);
       await migrate(target);
@@ -99,7 +101,7 @@ async function main() {
         console.error('Run "npm run db:push -- --force" to merge your local data in anyway (existing rows are kept).');
         process.exit(1);
       }
-      console.log(`Copying ${describeTarget(localConfig())}\n     → ${describeTarget(tursoConfig())}`);
+      console.log(`Copying ${describeTarget(localConfig(sourceFile))}\n     → ${describeTarget(tursoConfig())}`);
       print('Copied', await copyAll(source, target));
       print('Turso now has', await counts(target));
       console.log('Image files from older versions are copied into the database the next time the server starts.');
