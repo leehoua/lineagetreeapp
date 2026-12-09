@@ -18,6 +18,11 @@ const THEMES = ['classic', 'midnight', 'heritage', 'forest', 'ocean'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const app = express();
+// lets the browser tell this app's API apart from some other program answering on the same port
+app.use('/api', (req, res, next) => {
+  res.set('X-Lineage-Api', '1');
+  next();
+});
 app.use(express.json({ limit: '15mb' })); // generous: older clients may still send inline photos
 
 // ── Helpers ────────────────────────────────────────────
@@ -246,7 +251,18 @@ try {
   }
   process.exit(1);
 }
-server = app.listen(PORT, () => console.log(`Lineage API listening on http://localhost:${PORT}`));
+server = app.listen(PORT, (err) => {
+  if (!err) console.log(`Lineage API listening on http://localhost:${PORT}`); // Express 5 also calls this on errors
+});
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\nPort ${PORT} is already in use by another program (another project's server, perhaps).`);
+    console.error('Stop that program, or choose a free port with PORT=... in .env (the website follows it automatically).');
+  } else {
+    console.error(`\nCould not start the server: ${err.message}`);
+  }
+  process.exit(1);
+});
 
 // close the database cleanly on Ctrl+C / container stop
 for (const sig of ['SIGINT', 'SIGTERM']) {
