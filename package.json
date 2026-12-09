@@ -8,11 +8,15 @@
     "build": "vite build",
     "start": "node server/index.js",
     "preview": "npm run build && npm start",
-    "db:backup": "node server/backup.js"
+    "db:check": "node server/dbtool.js check",
+    "db:push": "node server/dbtool.js push",
+    "db:pull": "node server/dbtool.js pull",
+    "db:backup": "node server/dbtool.js backup"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^13.2.0",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "react": "^18.3.1",

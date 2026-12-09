@@ -1,4 +1,4 @@
-# Family Lineage (React + Vite + Express + SQLite)
+# Family Lineage (React + Vite + Express + Turso/SQLite)
 
 An interactive ancestor tree where every user signs in and maps out their own family.
 
@@ -15,45 +15,77 @@ To try it with data, open the user menu → **Load sample family**.
 npm run build
 npm start          # serves the API and the built app on http://localhost:3001
 ```
-Set `JWT_SECRET` (and optionally `PORT`, `DATA_DIR`, `DB_FILE`) in production. Without
+Settings go in `.env` (copy `.env.example`). Set `JWT_SECRET` (and optionally `PORT`, `DATA_DIR`, `DB_FILE`) in production. Without
 `JWT_SECRET`, a random secret is generated once and kept in `server/data/.secret`.
 
-## Database (SQLite)
-All data lives in one file: **`server/data/lineage.db`** (created automatically on first start).
+## Database (Turso / libSQL)
+The server uses [`@libsql/client`](https://docs.turso.tech/sdk/ts/reference), so the same code runs on either:
 
+| `.env` | Where the data lives |
+| --- | --- |
+| `TURSO_DATABASE_URL` empty | local SQLite file **`server/data/lineage.db`** (default, no account needed) |
+| `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` set | your **Turso cloud database** |
+
+### Connect to Turso
+1. Install the Turso CLI and sign in (`brew install tursodatabase/tap/turso`, then `turso auth signup` / `turso auth login`;
+   other platforms: https://docs.turso.tech/cli/installation).
+2. Create the database and get its credentials:
+   ```bash
+   turso db create lineage
+   turso db show lineage --url        # → libsql://lineage-<you>.turso.io
+   turso db tokens create lineage     # → long token
+   ```
+3. `cp .env.example .env` and paste the two values into `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
+4. Check the link: `npm run db:check` → *Connected to Turso cloud database … (schema v2)*.
+   Tables are created automatically on first connect.
+5. **Already have data in the local file?** Copy it up once: `npm run db:push`
+   (it refuses if Turso already has accounts; `npm run db:push -- --force` merges instead).
+6. Start the app as usual (`npm run dev` / `npm start`). The server log shows which database it is using.
+
+Never commit `.env` (it's git-ignored) — the token gives full access to the database.
+
+### Database commands
+| Command | What it does |
+| --- | --- |
+| `npm run db:check` | Connect with the current `.env`, apply migrations, print row counts |
+| `npm run db:push` | Copy the local file up to Turso |
+| `npm run db:pull` | Copy Turso down into a new local file (`server/data/lineage-from-turso-<time>.db`) |
+| `npm run db:backup` | Snapshot of the current database (local or Turso), images included → `server/data/backups/<time>/lineage.db` |
+
+### Tables
 | Table | Contents |
 | --- | --- |
 | `users` | accounts — name, email (unique, case-insensitive), bcrypt password hash |
 | `trees` | one row per user — tree name, home person, last saved |
 | `people` | every person, keyed by `(user_id, id)` — name, gender, years, living, birthplace, notes, photo, `father_id` / `mother_id` / `spouse_id` |
 | `settings` | per-user theme, background photo **URL**, photo fade, extended-family switch |
-| `photos` | portrait photo files each user uploaded (for automatic cleanup) |
+| `images` | every uploaded image — people's photos and backgrounds: owner, type, size, upload time |
+| `image_chunks` | the image bytes, in 256 KB pieces (keeps every row and request to Turso small) |
+| `schema_migrations` | which schema versions have been applied |
 
-- Saves run in a single transaction (people added, updated or removed together); WAL mode keeps reads fast.
-- Schema changes are versioned with `PRAGMA user_version` in `server/db.js` — add a new entry to `MIGRATIONS`.
-- **People's photos** are saved as files in **`server/data/photos/`** (served from `/media/photos/…`);
-  the `photos` table records who uploaded each one, and photos no longer used by anyone in the
-  tree are deleted automatically (after an hour, so unsaved edits are never affected).
-- **Background photos** are saved as image files in **`server/data/backgrounds/`** (resized in the
-  browser to max 2400 px JPEG, up to 10 MB accepted) and served from `/media/backgrounds/<random-name>.jpg`.
-  The database stores only that URL. Replacing or removing a photo deletes the old file.
-  File names are random UUIDs, so they can't be guessed.
-- **Backup** (safe while running): `npm run db:backup` → `server/data/backups/<time>/` with the
-  database, `backgrounds/` and `photos/`.
-- **Upgrading:** photos and backgrounds stored inside the database by earlier versions are moved out
-  to files automatically on start.
-- **Upgrading from the JSON version:** an existing `server/data/db.json` is imported automatically on
-  first start and renamed to `db.json.imported`.
-- Inspect it with any SQLite tool, e.g. `sqlite3 server/data/lineage.db "select name, birth from people"`
-  or DB Browser for SQLite.
+- Saving a tree is one atomic batch (one round trip to Turso): people added, updated and removed together.
+- Schema changes live in `MIGRATIONS` in `server/db.js` and are applied automatically on start (local or Turso).
+- **Images are stored in the database** (Turso or the local file), so everything is in the cloud.
+  They're served from `/media/photos/<random>.jpg` and `/media/backgrounds/<random>.jpg`; names are random
+  UUIDs, so they can't be guessed. The server keeps recently used images in memory (64 MB) and browsers cache
+  them, so each image is fetched from Turso only once.
+- Photos are shrunk in the browser before upload (portraits 480 px square, backgrounds max 2400 px JPEG);
+  uploads up to 5 MB (photos) / 10 MB (backgrounds) are accepted and checked to really be images.
+- Replacing or removing a photo deletes the old image; photos no longer used by anyone in the tree are deleted
+  automatically (after an hour, so unsaved edits are never affected).
+- **Upgrading:** image files from earlier versions (`server/data/photos/`, `server/data/backgrounds/`) that are
+  still in use are copied into the database automatically on start — the server log says how many. The files
+  are left in place; delete those folders once you've checked the app. An old `server/data/db.json` and photos
+  stored as text by the oldest versions are converted automatically too.
+- Inspect the data with `turso db shell lineage` (cloud) or any SQLite tool on `server/data/lineage.db` (local).
 
 ## Features
 - **Accounts** – register / sign in, private tree per user, profile (name, tree name, password change)
 - **Editing** – click anyone to view details → *Edit details* (name, gender, birth/death year,
   living, birthplace, notes, photo).
 - **Photos for everyone** – click the camera button on a person's photo in their panel (or use
-  *Edit details*). Photos are shrunk in the browser (480 px square), saved as files in
-  `server/data/photos/`, and you confirm before a photo is applied.
+  *Edit details*). Photos are shrunk in the browser (480 px square),
+  stored in the database (Turso), and you confirm before a photo is applied.
 - **Card labels** – your card is marked **YOU**; every other card shows the person's title
   (e.g. *Paternal grandmother*, *First cousin*) and a generation marker on the photo
   (↑2 = two generations above you, ↓1 = one below).
@@ -83,9 +115,9 @@ All data lives in one file: **`server/data/lineage.db`** (created automatically 
 ```
 server/
   index.js     Express API (auth, profile, tree, settings) + serves dist/ in production
-  db.js        SQLite schema, migrations and queries (better-sqlite3)
-  media.js     photo & background files (save, delete, type check)
-  backup.js    npm run db:backup
+  db.js        schema, migrations and queries (@libsql/client: local file or Turso)
+  media.js     images: upload checks, storing in / serving from the database, file import
+  dbtool.js    npm run db:check / db:push / db:pull / db:backup
 src/
   pages/       AuthPage (sign in / register), TreePage (main app)
   components/  Header, Footer, TreeView, ConfirmDialog, PersonCard, PersonPanel, AppearancePanel, ProfileModal
@@ -112,6 +144,5 @@ src/
 All routes except register/login need `Authorization: Bearer <token>`.
 
 ## Notes
-- `server/data/` holds the database and secret; it's git-ignored. Back it up if you deploy.
-- `better-sqlite3` ships prebuilt binaries for Windows, macOS and Linux on current Node LTS versions,
-  so `npm install` normally needs no compiler.
+- `server/data/` holds the local database file (when Turso isn't used) and the login secret; it's git-ignored.
+- Needs Node.js 18 or newer (`@libsql/client` requirement).
