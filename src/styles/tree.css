@@ -1,0 +1,146 @@
+/* ── Viewport / canvas ─────────────────────────────── */
+.viewport {
+  position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.viewport--photo { background-size: cover; background-position: center; }
+.viewport__overlay { position: absolute; inset: 0; background: var(--bg); pointer-events: none; }
+.viewport.is-dragging { cursor: grabbing; }
+.canvas-transform { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.canvas { position: relative; }
+
+/* connector lines (computed by utils/layout.js) */
+.links { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.links path { fill: none; stroke: var(--line); stroke-width: 2; stroke-linejoin: round; }
+/* a background-coloured halo under each line makes crossings show a small gap instead of a junction */
+.links path.links__halo { stroke: var(--bg); stroke-width: 9; }
+.viewport--photo .links path.links__halo { stroke: transparent; }
+
+.node { position: absolute; display: flex; }
+
+/* Paternal / Maternal labels centred above each direct-line couple */
+.couple-decor { position: absolute; width: 0; height: 0; }
+.group-label {
+  position: absolute; bottom: 16px; left: 0; transform: translateX(-50%);
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+}
+.group-label--paternal { background: color-mix(in srgb, var(--male) 22%, var(--card)); color: var(--male-strong); border-color: transparent; }
+.group-label--maternal { background: color-mix(in srgb, var(--female) 22%, var(--card)); color: var(--female-strong); border-color: transparent; }
+
+.branch-toggle {
+  position: absolute; z-index: 4; transform: translate(-50%, -50%);
+  min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+  font-size: 10.5px; font-weight: 700; line-height: 1; cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); opacity: 0.7; transition: opacity 0.15s, background 0.15s;
+}
+.branch-toggle--down { margin-top: 12px; }
+.branch-toggle:hover, .branch-toggle:focus-visible { opacity: 1; color: var(--text); }
+.branch-toggle.is-collapsed {
+  opacity: 1; background: var(--accent); border-color: var(--accent); color: var(--accent-text); padding: 0 7px;
+}
+
+/* ── Person card ───────────────────────────────────── */
+.person-slot { position: relative; display: flex; width: 100%; height: 100%; }
+
+.person-card {
+  width: 100%; height: 100%; background: var(--card); color: var(--text);
+  border: none; border-top: 4px solid var(--line); border-radius: var(--card-radius);
+  box-shadow: var(--shadow); padding: 10px 5px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  cursor: pointer; text-align: center; transition: transform 0.15s, box-shadow 0.15s;
+}
+.person-card:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14); }
+.person-card--male { border-top-color: var(--male); }
+.person-card--female { border-top-color: var(--female); }
+.person-card--selected.person-card--male { outline: 2px solid var(--male-strong); outline-offset: 1px; }
+.person-card--selected.person-card--female { outline: 2px solid var(--female-strong); outline-offset: 1px; }
+.person-card--focus .person-card__years { color: var(--text); font-size: 12px; }
+.person-card--placeholder { background: color-mix(in srgb, var(--card) 70%, transparent); }
+.person-card--placeholder .avatar { opacity: 0.55; }
+
+.person-card__name {
+  font-size: 11.5px; line-height: 1.25; font-weight: 600; flex-shrink: 0; margin-top: 2px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.person-card__name--empty { color: var(--muted); font-style: italic; }
+.person-card__years { font-size: 10px; color: var(--muted); margin-top: auto; }
+
+/* relationship title ("Paternal aunt") */
+.person-card__title {
+  font-size: 9.5px; line-height: 1.25; font-weight: 600; flex-shrink: 0;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  padding: 1px 6px; border-radius: 6px; max-width: 100%;
+}
+.person-card__title--male { color: var(--male-strong); background: color-mix(in srgb, var(--male) 14%, transparent); }
+.person-card__title--female { color: var(--female-strong); background: color-mix(in srgb, var(--female) 14%, transparent); }
+
+/* avatar labels */
+.card-avatar { position: relative; display: inline-flex; flex-shrink: 0; }
+.you-badge {
+  position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+  background: var(--accent); color: var(--accent-text); font-size: 10px; font-weight: 800;
+  letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--card); white-space: nowrap;
+}
+.you-badge--large { font-size: 11px; padding: 3px 12px; bottom: -6px; }
+.gen-badge {
+  position: absolute; right: -8px; top: -4px; min-width: 20px; height: 18px; padding: 0 4px;
+  display: grid; place-items: center; border-radius: 999px; font-size: 9.5px; font-weight: 800;
+  background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+  box-shadow: 0 0 0 2px var(--card);
+}
+
+.person-card--ghost {
+  background: color-mix(in srgb, var(--card) 55%, transparent); box-shadow: none;
+  border: 2px dashed var(--line); border-top-width: 4px; border-top-style: solid; justify-content: center; color: var(--muted);
+}
+.person-card--ghost.person-card--male { border-top-color: var(--male); }
+.person-card--ghost.person-card--female { border-top-color: var(--female); }
+.person-card--ghost:hover { background: var(--card); color: var(--text); }
+.ghost-plus {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 22px; border: 2px dashed var(--line);
+}
+
+.add-parents {
+  position: absolute; top: -11px; left: 50%; transform: translateX(-50%); z-index: 2;
+  width: 22px; height: 22px; border-radius: 50%; padding: 0; line-height: 1;
+  border: 1px dashed var(--line); background: var(--surface); color: var(--muted);
+  font-size: 15px; cursor: pointer; opacity: 0; transition: opacity 0.15s;
+}
+.add-parents--visible { opacity: 0.75; }
+.person-slot:hover .add-parents, .add-parents:focus-visible { opacity: 1; }
+.add-parents:hover { color: var(--accent); border-color: var(--accent); }
+@media (hover: none) { .add-parents { opacity: 1; } }
+
+.avatar { border-radius: 50%; object-fit: cover; flex-shrink: 0; box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--border); }
+.avatar--placeholder { background: var(--placeholder); color: color-mix(in srgb, var(--card) 85%, transparent); overflow: hidden; display: grid; place-items: end center; }
+.avatar--placeholder svg { display: block; }
+
+/* ── Empty state ───────────────────────────────────── */
+.empty-hint {
+  position: absolute; left: 50%; top: 24px; transform: translateX(-50%);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+  padding: 14px 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px;
+  max-width: min(460px, calc(100% - 32px)); text-align: center;
+}
+.empty-hint span { color: var(--muted); font-size: 13px; }
+
+/* ── Header extras ─────────────────────────────────── */
+.switch-btn { gap: 8px; }
+.switch {
+  position: relative; width: 26px; height: 15px; border-radius: 999px; background: var(--border);
+  transition: background 0.15s; flex-shrink: 0;
+}
+.switch span {
+  position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.15s;
+}
+.switch-btn.is-on .switch { background: var(--accent); }
+.switch-btn.is-on .switch span { transform: translateX(11px); }
