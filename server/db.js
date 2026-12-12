@@ -15,7 +15,7 @@
  *
  * Every function here is async. The rest of the server only uses these exports.
  */
-import './env.js';
+import { databaseUrlSource, envWarnings } from './env.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -49,7 +49,16 @@ export function explainError(err) {
 /** Human-readable description of where the data is (never includes the token). */
 export function describeTarget(config = connectionConfig()) {
   if (config.url.startsWith('file:')) return `local SQLite file ${fileURLToPath(config.url)}`;
-  return `Turso cloud database ${config.url.replace(/\?.*$/, '')}`;
+  const from = databaseUrlSource && config.url === process.env.TURSO_DATABASE_URL?.trim() ? ` (from ${databaseUrlSource})` : '';
+  return `Turso cloud database ${config.url.replace(/\?.*$/, '')}${from}`;
+}
+
+/** Print setup warnings (once). */
+let warned = false;
+export function printEnvWarnings() {
+  if (warned) return;
+  warned = true;
+  envWarnings.forEach((w) => console.warn(`Warning: ${w}`));
 }
 
 // ── Schema ─────────────────────────────────────────────
@@ -163,6 +172,7 @@ let client = null;
 
 /** Connect and migrate. Call once before handling requests. */
 export async function init() {
+  printEnvWarnings();
   const config = connectionConfig();
   if (!config.url.startsWith('file:') && !config.authToken) {
     console.warn('TURSO_DATABASE_URL is set but TURSO_AUTH_TOKEN is empty — the connection will probably be refused.');

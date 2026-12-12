@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createClient } from '@libsql/client';
-import { DATA_DIR, DB_FILE, TABLES, connectionConfig, describeTarget, explainError, migrate } from './db.js';
+import { DATA_DIR, DB_FILE, TABLES, connectionConfig, describeTarget, explainError, migrate, printEnvWarnings } from './db.js';
 
 const [command = 'check', ...rest] = process.argv.slice(2);
 const force = rest.includes('--force');
@@ -76,6 +76,7 @@ async function copyAll(source, target) {
 const print = (label, obj) => console.log(`${label}: ${Object.entries(obj).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 
 async function main() {
+  printEnvWarnings();
   switch (command) {
     case 'check': {
       const config = connectionConfig();
