@@ -6,6 +6,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const api = `http://localhost:${env.PORT || 3001}`;
   return {
+    base: process.env.VITE_BASE_PATH || '/react-vite-deploy',
     plugins: [react()],
     server: {
       proxy: {
