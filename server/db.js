@@ -17,16 +17,26 @@
  */
 import { databaseUrlSource, envWarnings } from './env.js';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createClient } from '@libsql/client';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+/** Running as a Vercel Function? (Read-only project folder, no long-running process.) */
+export const ON_VERCEL = Boolean(process.env.VERCEL);
+
+// On Vercel only the temporary folder is writable; nothing there is kept between requests.
+export const DATA_DIR = process.env.DATA_DIR
+  || (ON_VERCEL ? path.join(os.tmpdir(), 'lineage-data') : path.join(__dirname, 'data'));
 export const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'lineage.db');
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
+try {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+} catch {
+  /* read-only location: only needed for the local-file database */
+}
 
 /** Connection settings from the environment (Turso if configured, otherwise the local file). */
 export function connectionConfig() {
@@ -40,7 +50,7 @@ export function connectionConfig() {
 export function explainError(err) {
   const cause = err?.cause;
   const detail = cause ? cause.code || cause.message : err?.code;
-  const hint = /401|403|unauthori[sz]ed|forbidden|token/i.test(`${err?.message} ${detail}`)
+  const hint = /\b(401|403)\b|unauthori[sz]ed|forbidden|invalid (auth )?token|token (is )?(invalid|expired)/i.test(`${err?.message} ${detail}`)
     ? ' — the auth token was rejected; create a new one with "turso db tokens create <db>"'
     : /ENOTFOUND|EAI_AGAIN/.test(String(detail)) ? ' — the database address could not be found; check TURSO_DATABASE_URL' : '';
   return `${err?.message || err}${detail && !String(err?.message).includes(detail) ? ` (${detail})` : ''}${hint}`;
@@ -174,6 +184,13 @@ let client = null;
 export async function init() {
   printEnvWarnings();
   const config = connectionConfig();
+  if (ON_VERCEL && !process.env.TURSO_DATABASE_URL?.trim()) {
+    // a file in Vercel's temporary folder would silently lose everyone's data
+    throw new Error(
+      'No Turso database is configured for this Vercel deployment. Connect the Turso database to this project '
+      + '(it adds TURSO_DATABASE_URL and TURSO_AUTH_TOKEN), then redeploy.'
+    );
+  }
   if (!config.url.startsWith('file:') && !config.authToken) {
     console.warn('TURSO_DATABASE_URL is set but TURSO_AUTH_TOKEN is empty — the connection will probably be refused.');
   }
@@ -184,7 +201,7 @@ export async function init() {
   }
   await client.execute('PRAGMA foreign_keys = ON').catch(() => {}); // not every host allows PRAGMAs
   const version = await migrate(client);
-  await importLegacyJson();
+  if (!ON_VERCEL) await importLegacyJson(); // old local db.json (never present on Vercel)
   await deleteOrphanChunks();
   return { target: describeTarget(config), version };
 }
@@ -251,9 +268,20 @@ function fromPersonRow(r) {
   };
 }
 
-/** JWT signing secret: env var, or a random one generated once and kept in data/. */
+/**
+ * JWT signing secret (signs login sessions):
+ *   JWT_SECRET if set (recommended everywhere, required for production);
+ *   on Vercel without it: derived from the Turso token, so every server instance agrees;
+ *   locally without it: a random one generated once and kept in server/data/.secret.
+ */
 export function getSecret() {
   if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (ON_VERCEL) {
+    const base = process.env.TURSO_AUTH_TOKEN?.trim();
+    if (!base) throw new Error('JWT_SECRET is not set for this Vercel deployment');
+    console.warn('JWT_SECRET is not set; using a secret derived from TURSO_AUTH_TOKEN. Set JWT_SECRET in Vercel for stable logins.');
+    return crypto.createHmac('sha256', base).update('lineage-login-sessions').digest('hex');
+  }
   const file = path.join(DATA_DIR, '.secret');
   if (!fs.existsSync(file)) fs.writeFileSync(file, crypto.randomBytes(48).toString('hex'), { mode: 0o600 });
   return fs.readFileSync(file, 'utf8').trim();

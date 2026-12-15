@@ -18,6 +18,25 @@ npm start          # serves the API and the built app on http://localhost:3001
 Settings go in `.env` (copy `.env.example`). Set `JWT_SECRET` (and optionally `PORT`, `DATA_DIR`, `DB_FILE`) in production. Without
 `JWT_SECRET`, a random secret is generated once and kept in `server/data/.secret`.
 
+## Deploy to Vercel
+The website is built by Vite and served by Vercel; the Express API runs as one Vercel Function
+(`api/index.js` → `server/index.js`). `vercel.json` sends `/api/*` and `/media/*` to that function.
+
+1. **Give the project a Turso database** (Production environment). Either:
+   - a Turso database through Vercel: `vercel integration list --all`, then
+     `vercel integration resource connect <name>` (or `vercel install tursocloud` to create one), or
+   - your own Turso database: `vercel env add TURSO_DATABASE_URL production` and
+     `vercel env add TURSO_AUTH_TOKEN production`, pasting the values from your `.env`.
+2. **Set a login secret:** `vercel env add JWT_SECRET production` and paste a long random value
+   (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`).
+   Without it, a secret derived from the Turso token is used.
+3. **Deploy:** push to GitHub (if the project is connected to Git) or run `vercel --prod`.
+4. **Check:** open `https://<your-site>/api/health` — it should say `"database":"turso"`.
+
+On Vercel the server never uses a local database file (it would be wiped); without Turso settings every
+request answers with a clear "No Turso database is configured" message. Uploads are limited to 4.5 MB
+per request by Vercel; photos are shrunk in the browser well below that.
+
 ## Database (Turso / libSQL)
 The server uses [`@libsql/client`](https://docs.turso.tech/sdk/ts/reference), so the same code runs on either:
 

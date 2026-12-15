@@ -13,7 +13,9 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3001;
-const SECRET = db.getSecret();
+// login-session secret, read on first use (on Vercel it may come from the Turso token)
+let SECRET;
+const secret = () => (SECRET ??= db.getSecret());
 const THEMES = ['classic', 'midnight', 'heritage', 'forest', 'ocean'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,11 +25,32 @@ app.use('/api', (req, res, next) => {
   res.set('X-Lineage-Api', '1');
   next();
 });
+// Connect to the database before handling any request. Locally this already happened at startup;
+// on Vercel the function starts on demand, so the first request waits for it (once per instance).
+let ready = null;
+function ensureReady() {
+  ready ??= startup().catch((err) => {
+    ready = null; // try again on the next request
+    throw err;
+  });
+  return ready;
+}
+app.use(['/api', '/media'], async (req, res, next) => {
+  try {
+    await ensureReady();
+    next();
+  } catch (err) {
+    console.error('Startup failed:', db.explainError(err));
+    res.set('X-Lineage-Api', '1');
+    fail(res, 503, `The server can't reach its database: ${db.explainError(err)}`);
+  }
+});
+
 app.use(express.json({ limit: '15mb' })); // generous: older clients may still send inline photos
 
 // ── Helpers ────────────────────────────────────────────
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, createdAt: u.createdAt });
-const signToken = (u) => jwt.sign({ sub: u.id }, SECRET, { expiresIn: '7d' });
+const signToken = (u) => jwt.sign({ sub: u.id }, secret(), { expiresIn: '7d' });
 const fail = (res, status, error) => res.status(status).json({ error });
 
 async function requireAuth(req, res, next) {
@@ -36,7 +59,7 @@ async function requireAuth(req, res, next) {
   if (!token) return fail(res, 401, 'Not signed in');
   let sub;
   try {
-    ({ sub } = jwt.verify(token, SECRET));
+    ({ sub } = jwt.verify(token, secret()));
   } catch {
     return fail(res, 401, 'Session expired, please sign in again');
   }
@@ -69,6 +92,18 @@ function validTree(tree) {
   if (typeof tree.rootId !== 'string' || !tree.people[tree.rootId]) return false;
   return entries.every(([id, p]) => p && typeof p === 'object' && p.id === id && id.length <= 100);
 }
+
+// ── Health check (no sign-in): which database is in use, never any secrets ──
+app.get('/api/health', async (req, res) => {
+  const target = db.describeTarget();
+  res.json({
+    ok: true,
+    database: target.startsWith('Turso') ? 'turso' : 'local file',
+    host: target.startsWith('Turso') ? target.replace(/^Turso cloud database (\S+).*$/, '$1').replace(/^libsql:\/\//, '') : undefined,
+    vercel: db.ON_VERCEL,
+    images: await db.imageStats(),
+  });
+});
 
 // ── Auth ───────────────────────────────────────────────
 app.post('/api/auth/register', async (req, res) => {
@@ -235,40 +270,50 @@ app.use((err, req, res, _next) => {
   fail(res, err.status || 500, 'Server error');
 });
 
-// ── Start: connect to the database first, then accept requests ──
-let server;
-try {
+// ── Start ──────────────────────────────────────────────
+async function startup() {
   const { target, version } = await db.init();
   console.log(`Database: ${target} (schema v${version})`);
   await convertInlinePhotos();
-  await importImageFiles(); // image files from older versions (server/data/photos, /backgrounds) → database
+  if (!db.ON_VERCEL) await importImageFiles(); // image files from older versions (server/data/…) → database
   const images = await db.imageStats();
   console.log(`Images in database: ${images.count} (${(images.bytes / 1024 / 1024).toFixed(1)} MB)`);
-} catch (err) {
-  console.error(`\nCould not open the database: ${db.explainError(err)}`);
-  if (process.env.TURSO_DATABASE_URL) {
-    console.error('Check TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in your .env file (see .env.example).');
-  }
-  process.exit(1);
 }
-server = app.listen(PORT, (err) => {
-  if (!err) console.log(`Lineage API listening on http://localhost:${PORT}`); // Express 5 also calls this on errors
-});
-server.on('error', (err) => {
-  if (err.code === 'EADDRINUSE') {
-    console.error(`\nPort ${PORT} is already in use by another program (another project's server, perhaps).`);
-    console.error('Stop that program, or choose a free port with PORT=... in .env (the website follows it automatically).');
-  } else {
-    console.error(`\nCould not start the server: ${err.message}`);
-  }
-  process.exit(1);
-});
 
-// close the database cleanly on Ctrl+C / container stop
-for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, () => {
-    server?.close();
-    db.close();
-    process.exit(0);
+// On Vercel, api/index.js hands requests to this app; there is no listening server.
+export default app;
+
+if (!db.ON_VERCEL) {
+  // Local: connect to the database first, then accept requests.
+  let server;
+  try {
+    await ensureReady();
+  } catch (err) {
+    console.error(`\nCould not open the database: ${db.explainError(err)}`);
+    if (process.env.TURSO_DATABASE_URL) {
+      console.error('Check TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in your .env file (see .env.example).');
+    }
+    process.exit(1);
+  }
+  server = app.listen(PORT, (err) => {
+    if (!err) console.log(`Lineage API listening on http://localhost:${PORT}`); // Express 5 also calls this on errors
   });
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`\nPort ${PORT} is already in use by another program (another project's server, perhaps).`);
+      console.error('Stop that program, or choose a free port with PORT=... in .env (the website follows it automatically).');
+    } else {
+      console.error(`\nCould not start the server: ${err.message}`);
+    }
+    process.exit(1);
+  });
+
+  // close the database cleanly on Ctrl+C / container stop
+  for (const sig of ['SIGINT', 'SIGTERM']) {
+    process.on(sig, () => {
+      server?.close();
+      db.close();
+      process.exit(0);
+    });
+  }
 }
