@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api, getToken, setToken } from '../api.js';
+import { uploadPersonPhoto } from '../utils/photos.js';
 
 const AuthContext = createContext(null);
 
@@ -30,10 +31,28 @@ export function AuthProvider({ children }) {
     setUser(user);
   };
 
-  const register = async (fields) => {
+  /**
+   * Create the account (with the "About you" details), then add the optional photo to the new
+   * tree before showing it. A failed photo upload never blocks the sign-up: it can be added later.
+   * Returns { photoFailed } so the page can mention it.
+   */
+  const register = async (fields, photoFile) => {
     const { token, user } = await api('/auth/register', { method: 'POST', body: fields });
     setToken(token);
+    let photoFailed = false;
+    if (photoFile) {
+      try {
+        const url = await uploadPersonPhoto(photoFile);
+        const { tree } = await api('/tree');
+        tree.people[tree.rootId] = { ...tree.people[tree.rootId], photo: url };
+        await api('/tree', { method: 'PUT', body: { tree } });
+      } catch (err) {
+        console.warn('Profile photo upload failed:', err);
+        photoFailed = true;
+      }
+    }
     setUser(user);
+    return { photoFailed };
   };
 
   return (

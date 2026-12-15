@@ -69,16 +69,57 @@ async function requireAuth(req, res, next) {
   next();
 }
 
-function starterTree(name, gender) {
+/**
+ * Optional "About you" details from sign-up. Returns { profile } or { error }.
+ * birthDate "YYYY-MM-DD" (not in the future), short texts trimmed and capped.
+ */
+function cleanProfile(body = {}) {
+  const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const profile = {
+    birthDate: text(body.birthDate, 10),
+    birthPlace: text(body.birthPlace, 120),
+    notes: text(body.notes, 2000),
+    familyName: text(body.familyName, 60),
+    residenceCountry: text(body.residenceCountry, 10).toUpperCase(),
+    residenceState: text(body.residenceState, 80),
+  };
+  if (profile.birthDate) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(profile.birthDate);
+    const d = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (!d || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3] || +m[1] < 1800) {
+      return { error: 'Please enter a valid birthday' };
+    }
+    if (d.getTime() > Date.now()) return { error: 'Your birthday cannot be in the future' };
+  }
+  if (profile.residenceCountry && !/^[A-Z]{2}$/.test(profile.residenceCountry)) {
+    return { error: 'Please choose a country from the list' };
+  }
+  if (!profile.residenceCountry) profile.residenceState = '';
+  return { profile };
+}
+
+/** "Stevens" → "The Stevens Family"; "Stevens Family" stays as typed. */
+const treeTitle = (familyName, name) => {
+  if (!familyName) return `${name.split(' ')[0]}'s Family`;
+  return /family$/i.test(familyName) ? familyName : `The ${familyName} Family`;
+};
+
+function starterTree(name, gender, profile = {}) {
   const rootId = crypto.randomUUID();
   return {
-    title: `${name.split(' ')[0]}'s Family`,
+    title: treeTitle(profile.familyName, name),
     rootId,
     people: {
       [rootId]: {
         id: rootId, name, gender: gender === 'male' ? 'male' : 'female',
-        birth: null, death: null, living: true, birthPlace: '', notes: '', photo: null,
+        birth: profile.birthDate ? Number(profile.birthDate.slice(0, 4)) : null,
+        death: null, living: true,
+        birthPlace: profile.birthPlace || '', notes: profile.notes || '', photo: null,
         fatherId: null, motherId: null, spouseId: null,
+        ...(profile.birthDate ? { birthDate: profile.birthDate } : {}),
+        ...(profile.residenceCountry
+          ? { residenceCountry: profile.residenceCountry, residenceState: profile.residenceState }
+          : {}),
       },
     },
   };
@@ -114,6 +155,8 @@ app.post('/api/auth/register', async (req, res) => {
   if (!name) return fail(res, 400, 'Please enter your name');
   if (!EMAIL_RE.test(email)) return fail(res, 400, 'Please enter a valid email');
   if (password.length < 8) return fail(res, 400, 'Password must be at least 8 characters');
+  const { profile, error } = cleanProfile(req.body);
+  if (error) return fail(res, 400, error);
   if (await db.findUserByEmail(email)) return fail(res, 409, 'An account with that email already exists');
 
   let user;
@@ -123,7 +166,7 @@ app.post('/api/auth/register', async (req, res) => {
     if (/UNIQUE/i.test(String(err?.message))) return fail(res, 409, 'An account with that email already exists');
     throw err;
   }
-  await db.saveTree(user.id, starterTree(name, gender));
+  await db.saveTree(user.id, starterTree(name, gender, profile));
   res.status(201).json({ token: signToken(user), user: publicUser(user) });
 });
 

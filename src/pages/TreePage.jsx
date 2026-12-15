@@ -14,6 +14,7 @@ import { sampleTree } from '../data/sampleFamily.js';
 import { addRelative, blankPerson, deletePerson, displayName, stats as treeStats, updatePerson } from '../utils/tree.js';
 import { relationshipLabel, relationshipMeta } from '../utils/relationships.js';
 import { layoutTree } from '../utils/layout.js';
+import { formatDate, placeLabel } from '../utils/places.js';
 
 /** Before → after rows for the edit confirmation. */
 function describeChanges(before, patch, isNew) {
@@ -24,10 +25,12 @@ function describeChanges(before, patch, isNew) {
   };
   field('Name', before.name, patch.name);
   field('Gender', before.gender === 'male' ? 'Male' : 'Female', patch.gender === 'male' ? 'Male' : 'Female');
+  field('Birthday', formatDate(before.birthDate), formatDate(patch.birthDate));
   field('Birth year', before.birth, patch.birth);
   field('Living', before.living ? 'Yes' : 'No', patch.living ? 'Yes' : 'No');
   field('Death year', before.death, patch.death);
   field('Birthplace', before.birthPlace, patch.birthPlace);
+  field('Lives in', placeLabel(before.residenceCountry, before.residenceState), placeLabel(patch.residenceCountry, patch.residenceState));
   field('Notes', before.notes, patch.notes);
   if ((before.photo || null) !== (patch.photo || null)) {
     rows.push({ label: 'Photo', from: before.photo ? 'Photo' : 'None', to: patch.photo ? (before.photo ? 'New photo' : 'Photo added') : 'Removed' });

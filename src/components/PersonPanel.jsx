@@ -5,6 +5,8 @@ import {
 } from '../utils/tree.js';
 import { relationshipLabel } from '../utils/relationships.js';
 import { uploadPersonPhoto } from '../utils/photos.js';
+import { formatDate, placeLabel, todayIso } from '../utils/places.js';
+import ResidenceFields from './ResidenceFields.jsx';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -147,8 +149,11 @@ function PersonView({ tree, person: p, onEdit, onSelect, onAddRelative, onDelete
 
       <dl className="details__facts">
         <div><dt>Gender</dt><dd>{p.gender === 'male' ? 'Male' : 'Female'}</dd></div>
-        <div><dt>Born</dt><dd>{p.birth ?? '—'}</dd></div>
+        <div><dt>Born</dt><dd>{formatDate(p.birthDate) || p.birth || '—'}</dd></div>
         {p.birthPlace && <div><dt>Birthplace</dt><dd>{p.birthPlace}</dd></div>}
+        {p.residenceCountry && (
+          <div><dt>{p.living ? 'Lives in' : 'Last lived in'}</dt><dd>{placeLabel(p.residenceCountry, p.residenceState)}</dd></div>
+        )}
         <div><dt>Died</dt><dd>{p.living ? 'Living' : p.death ?? '—'}</dd></div>
         {age !== null && <div><dt>Lifespan</dt><dd>about {age} years</dd></div>}
       </dl>
@@ -195,6 +200,9 @@ function PersonForm({ person, heading, onSave, onCancel, onDirtyChange }) {
     ...person,
     birth: person.birth ?? '',
     death: person.death ?? '',
+    birthDate: person.birthDate || '',
+    residenceCountry: person.residenceCountry || '',
+    residenceState: person.residenceState || '',
   }));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -235,7 +243,9 @@ function PersonForm({ person, heading, onSave, onCancel, onDirtyChange }) {
   const submit = (e) => {
     e.preventDefault();
     const year = (v) => (v === '' || v === null ? null : Number(v));
-    const birth = year(draft.birth);
+    if (draft.birthDate && draft.birthDate > todayIso()) return setError('Birthday cannot be in the future');
+    // a full birthday sets the birth year
+    const birth = draft.birthDate ? Number(draft.birthDate.slice(0, 4)) : year(draft.birth);
     const death = draft.living ? null : year(draft.death);
     for (const [label, y] of [['Birth', birth], ['Death', death]]) {
       if (y !== null && (!Number.isInteger(y) || y < 1 || y > CURRENT_YEAR)) {
@@ -253,6 +263,9 @@ function PersonForm({ person, heading, onSave, onCancel, onDirtyChange }) {
       birthPlace: draft.birthPlace.trim(),
       notes: draft.notes.trim(),
       photo: draft.photo,
+      birthDate: draft.birthDate || null,
+      residenceCountry: draft.residenceCountry || null,
+      residenceState: draft.residenceCountry ? draft.residenceState.trim() : null,
     });
   };
 
@@ -300,10 +313,22 @@ function PersonForm({ person, heading, onSave, onCancel, onDirtyChange }) {
         <span>This person is living</span>
       </label>
 
+      <label className="field">
+        <span>Birthday <small className="field-hint">(full date, if known)</small></span>
+        <input
+          type="date" value={draft.birthDate} max={todayIso()} min="1000-01-01"
+          onChange={(e) => {
+            const v = e.target.value;
+            setDraft((d) => ({ ...d, birthDate: v, birth: v ? v.slice(0, 4) : d.birth }));
+          }}
+        />
+      </label>
+
       <div className="field-row">
         <label className="field">
           <span>Birth year</span>
-          <input type="number" inputMode="numeric" value={draft.birth} onChange={set('birth')} placeholder="1900" />
+          <input type="number" inputMode="numeric" value={draft.birth} onChange={set('birth')} placeholder="1900"
+            disabled={Boolean(draft.birthDate)} title={draft.birthDate ? 'Set from the birthday' : undefined} />
         </label>
         <label className="field">
           <span>Death year</span>
@@ -316,6 +341,13 @@ function PersonForm({ person, heading, onSave, onCancel, onDirtyChange }) {
         <span>Birthplace</span>
         <input value={draft.birthPlace} onChange={set('birthPlace')} placeholder="City, State / Country" maxLength={120} />
       </label>
+
+      <ResidenceFields
+        label={draft.living ? 'Lives in' : 'Last lived in'}
+        country={draft.residenceCountry}
+        region={draft.residenceState}
+        onChange={({ country, region }) => setDraft((d) => ({ ...d, residenceCountry: country, residenceState: region }))}
+      />
 
       <label className="field">
         <span>Notes</span>
