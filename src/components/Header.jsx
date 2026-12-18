@@ -5,7 +5,7 @@ import { initials } from '../utils/tree.js';
 export default function Header({
   user, title, stats, scale, showExtended, onToggleExtended, onAddRelative,
   onZoomIn, onZoomOut, onFit, onCollapse, onExpand,
-  onOpenAppearance, onOpenProfile, onLoadSample, onResetTree, onLogout,
+  onOpenAppearance, onOpenProfile, onResetTree, onLogout,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -78,7 +78,6 @@ export default function Header({
               {item('My profile', onOpenProfile)}
               {item('Appearance', onOpenAppearance)}
               <hr />
-              {item('Load sample family', onLoadSample)}
               {item('Start a new tree', onResetTree)}
               <hr />
               {item('Sign out', onLogout)}

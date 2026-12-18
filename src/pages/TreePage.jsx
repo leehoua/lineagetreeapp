@@ -10,7 +10,6 @@ import Avatar from '../components/Avatar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, apiUpload } from '../api.js';
 import { themeVars } from '../themes.js';
-import { sampleTree } from '../data/sampleFamily.js';
 import { addRelative, blankPerson, deletePerson, displayName, stats as treeStats, updatePerson } from '../utils/tree.js';
 import { relationshipLabel, relationshipMeta } from '../utils/relationships.js';
 import { layoutTree } from '../utils/layout.js';
@@ -395,32 +394,30 @@ export default function TreePage() {
         .map((t) => t.key)
     ));
 
-  const loadSample = () => askConfirm({
-    danger: true,
-    title: 'Replace your tree with the sample family?',
-    message: `All ${Object.keys(tree.people).length} people currently in your tree will be removed.`,
-    confirmLabel: 'Replace tree',
-    onConfirm: () => {
-      commitTree(sampleTree());
-      setSelectedId(null);
-      setCollapsed(new Set());
-      setFitRequest((n) => n + 1);
-    },
-  });
-
+  // Two confirmations: "are you sure?", then type START OVER.
   const resetTree = () => askConfirm({
     danger: true,
     title: 'Start a new tree?',
-    message: 'Everyone except you will be removed. This cannot be undone.',
-    confirmLabel: 'Start over',
-    onConfirm: () => {
-      const me = blankPerson({ name: user.name, living: true, gender: tree.people[tree.rootId]?.gender || 'female' });
-      commitTree({ title: tree.title, rootId: me.id, people: { [me.id]: me } });
-      setSelectedId(null);
-      setCollapsed(new Set());
-      setFitRequest((n) => n + 1);
-    },
+    message: `Everyone except you will be removed from your tree (${Object.keys(tree.people).length - 1} `
+      + `${Object.keys(tree.people).length - 1 === 1 ? 'person' : 'people'}). This cannot be undone.`,
+    confirmLabel: 'Continue',
+    onConfirm: () => askConfirm({
+      danger: true,
+      title: 'Are you absolutely sure?',
+      message: 'This permanently deletes everyone in your tree except you, including their photos and notes.',
+      requireText: 'START OVER',
+      confirmLabel: 'Delete everyone and start over',
+      onConfirm: startNewTree,
+    }),
   });
+
+  const startNewTree = () => {
+    const me = blankPerson({ name: user.name, living: true, gender: tree.people[tree.rootId]?.gender || 'female' });
+    commitTree({ title: tree.title, rootId: me.id, people: { [me.id]: me } });
+    setSelectedId(null);
+    setCollapsed(new Set());
+    setFitRequest((n) => n + 1);
+  };
 
   const stats = useMemo(() => (tree ? treeStats(tree) : { people: 0, generations: 0 }), [tree]);
 
@@ -455,7 +452,6 @@ export default function TreePage() {
         onAddRelative={() => select(tree.rootId)}
         onOpenAppearance={() => leaveEditing(() => { setPanel('appearance'); setSelectedId(null); })}
         onOpenProfile={() => setProfileOpen(true)}
-        onLoadSample={loadSample}
         onResetTree={resetTree}
         onLogout={logout}
       />
@@ -489,7 +485,7 @@ export default function TreePage() {
         {stats.people === 1 && !selectedId && !panel && (
           <div className="empty-hint">
             <strong>Welcome! Start your tree.</strong>
-            <span>Click your card to add parents, siblings, aunts, uncles and more, or open the menu and load the sample family to explore.</span>
+            <span>Click your card to add parents, siblings, aunts, uncles and more.</span>
           </div>
         )}
 

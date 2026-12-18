@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /**
  * In-app confirmation dialog.
@@ -8,16 +8,21 @@ import { useEffect, useRef } from 'react';
  *   confirmLabel     – text of the confirm button
  *   preview          – optional { before, after } React nodes shown side by side (e.g. old/new photo)
  *   danger           – red confirm button for destructive actions
+ *   requireText      – optional phrase (e.g. "START OVER") the user must type exactly before confirming
  */
 export default function ConfirmDialog({
-  title, message, preview, changes, items, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger, onConfirm, onCancel,
+  title, message, preview, changes, items, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger, requireText,
+  onConfirm, onCancel,
 }) {
   const confirmRef = useRef(null);
   const cancelRef = useRef(null);
+  const typedRef = useRef(null);
+  const [typed, setTyped] = useState('');
+  const matches = !requireText || typed.trim() === requireText;
 
   useEffect(() => {
-    // destructive actions focus Cancel, so a stray Enter never deletes anything
-    (danger ? cancelRef : confirmRef).current?.focus();
+    // a typed confirmation focuses its box; other destructive actions focus Cancel, so a stray Enter never deletes anything
+    (requireText ? typedRef : danger ? cancelRef : confirmRef).current?.focus();
     const onKey = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -26,7 +31,7 @@ export default function ConfirmDialog({
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [danger, onCancel]);
+  }, [danger, requireText, onCancel]);
 
   return (
     <div className="modal-backdrop" onPointerDown={onCancel} onWheel={(e) => e.stopPropagation()}>
@@ -75,6 +80,34 @@ export default function ConfirmDialog({
           </ul>
         )}
 
+        {requireText && (
+          <form
+            className="confirm-dialog__type"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (matches) onConfirm();
+            }}
+          >
+            <label htmlFor="confirm-typed">
+              Type <strong>{requireText}</strong> to confirm
+            </label>
+            <input
+              id="confirm-typed"
+              ref={typedRef}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder={requireText}
+              aria-invalid={typed.length > 0 && !matches}
+            />
+            {typed.trim().length > 0 && !matches && typed.trim().toUpperCase() === requireText && (
+              <small className="confirm-dialog__type-hint">Use capital letters: {requireText}</small>
+            )}
+          </form>
+        )}
+
         <div className="form-actions confirm-dialog__actions">
           <button ref={cancelRef} type="button" className="btn" onClick={onCancel}>{cancelLabel}</button>
           <button
@@ -82,6 +115,8 @@ export default function ConfirmDialog({
             type="button"
             className={`btn ${danger ? 'btn--danger-solid' : 'btn--primary'}`}
             onClick={onConfirm}
+            disabled={!matches}
+            title={matches ? undefined : `Type ${requireText} first`}
           >
             {confirmLabel}
           </button>
