@@ -90,12 +90,12 @@ export default function AuthPage() {
 
       <main className="auth-main">
         <section className="auth-hero">
-          <h1>Map out the family that made you.</h1>
-          <p>Build your own lineage tree, add photos and stories for every ancestor, and pick up right where you left off on any device.</p>
+          <h1>Map out the family that made you - See your lineage.</h1>
+          <p>Build your own lineage tree, add photos and stories for every ancestor, and access it from any device.</p>
           <ul>
             <li>Private tree for every account</li>
-            <li>Paternal and maternal lines side by side</li>
-            <li>Themes and your own background photo</li>
+            <li>Paternal and maternal lineages side by side</li>
+            <li>Customizable themes and background photos to your desire</li>
           </ul>
         </section>
 
