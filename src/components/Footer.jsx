@@ -1,3 +1,4 @@
+import MourningRibbon from './MourningRibbon.jsx';
 const STATUS = {
   idle: { text: 'All changes saved', kind: 'ok' },
   saving: { text: 'Saving…', kind: 'busy' },
@@ -18,6 +19,7 @@ export default function Footer({ saveStatus, updatedAt }) {
       <div className="app-footer__legend">
         <span><i className="swatch swatch--male" /> Male</span>
         <span><i className="swatch swatch--female" /> Female</span>
+        <span><span className="deceased-badge deceased-badge--legend" aria-hidden="true"><MourningRibbon size={9} /></span> Deceased</span>
         <span className="app-footer__hint hide-sm">Drag to pan · scroll to zoom · click anyone to edit or add relatives</span>
       </div>
 

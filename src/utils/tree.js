@@ -37,6 +37,9 @@ export function displayName(p) {
 
 export const hasParents = (p) => Boolean(p?.fatherId || p?.motherId);
 
+/** Deceased = not marked as living. Empty "Unknown father/mother" placeholders aren't marked: nothing is known yet. */
+export const isDeceased = (p) => Boolean(p) && !p.living && !(p.placeholder && !p.name?.trim());
+
 export const initials = (name = '') =>
   name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
 

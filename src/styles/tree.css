@@ -144,3 +144,20 @@
 }
 .switch-btn.is-on .switch { background: var(--accent); }
 .switch-btn.is-on .switch span { transform: translateX(11px); }
+
+/* ── Deceased people ───────────────────────────────────
+   Black-and-white photo, grey-tinted card and a black mourning-ribbon badge, in every theme. */
+.person-card--deceased {
+  background: var(--deceased-card, color-mix(in srgb, var(--card) 82%, var(--muted) 18%));
+}
+.person-card--deceased .avatar { filter: grayscale(1) contrast(0.95); }
+.person-card--deceased .person-card__name { color: color-mix(in srgb, var(--text) 85%, var(--muted)); }
+.deceased-badge {
+  position: absolute; left: -7px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--deceased-badge, #1f1f1f); color: var(--deceased-badge-text, #fff);
+  box-shadow: 0 0 0 2px var(--card); z-index: 1;
+}
+.person-card--deceased .deceased-badge { box-shadow: 0 0 0 2px var(--deceased-card, var(--card)); }
+.deceased-badge--large { width: 28px; height: 28px; left: -4px; bottom: 4px; box-shadow: 0 0 0 3px var(--surface); }
+.deceased-badge--legend { position: static; width: 15px; height: 15px; box-shadow: none; display: inline-grid; }

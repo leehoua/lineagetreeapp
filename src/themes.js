@@ -18,7 +18,7 @@ export const THEMES = {
       '--line': '#b9b7b0', '--male': '#8fb8e0', '--female': '#eaa0bd',
       '--male-strong': '#3f83c6', '--female-strong': '#cf4f84',
       '--surface': '#ffffff', '--surface-2': '#f7f6f3', '--border': '#e4e2dc',
-      '--accent': '#3f83c6', '--accent-text': '#ffffff', '--placeholder': '#b5b5b5',
+      '--accent': '#3f83c6', '--accent-text': '#ffffff', '--placeholder': '#b5b5b5', '--deceased-card': '#e8e7e2', '--deceased-badge': '#1f1f1f', '--deceased-badge-text': '#ffffff',
     },
   },
   midnight: {
@@ -30,7 +30,7 @@ export const THEMES = {
       '--line': '#4b505b', '--male': '#5b9bd5', '--female': '#e27aa6',
       '--male-strong': '#7fb3e6', '--female-strong': '#f093b9',
       '--surface': '#1b1e24', '--surface-2': '#262a32', '--border': '#30343d',
-      '--accent': '#7fb3e6', '--accent-text': '#0f1216', '--placeholder': '#4a4f59',
+      '--accent': '#7fb3e6', '--accent-text': '#0f1216', '--placeholder': '#4a4f59', '--deceased-card': '#16181d', '--deceased-badge': '#e6e7ea', '--deceased-badge-text': '#14161b',
     },
   },
   heritage: {
@@ -44,7 +44,7 @@ export const THEMES = {
       '--line': '#a8946e', '--male': '#7d9bb5', '--female': '#c48a86',
       '--male-strong': '#55779a', '--female-strong': '#a65f5a',
       '--surface': '#f7f0dd', '--surface-2': '#efe5cd', '--border': '#d9cba9',
-      '--accent': '#7a5a32', '--accent-text': '#fbf6e9', '--placeholder': '#b9a985',
+      '--accent': '#7a5a32', '--accent-text': '#fbf6e9', '--placeholder': '#b9a985', '--deceased-card': '#e3d8bf', '--deceased-badge': '#2e2418', '--deceased-badge-text': '#fbf6e9',
     },
   },
   forest: {
@@ -57,7 +57,7 @@ export const THEMES = {
       '--line': '#93ab97', '--male': '#78a9c9', '--female': '#d993ad',
       '--male-strong': '#3f7ba3', '--female-strong': '#b85580',
       '--surface': '#fbfdfa', '--surface-2': '#eef4ec', '--border': '#d3dfd1',
-      '--accent': '#3e7a55', '--accent-text': '#ffffff', '--placeholder': '#a7b7aa',
+      '--accent': '#3e7a55', '--accent-text': '#ffffff', '--placeholder': '#a7b7aa', '--deceased-card': '#dfe7dd', '--deceased-badge': '#1f2d24', '--deceased-badge-text': '#ffffff',
     },
   },
   ocean: {
@@ -70,7 +70,7 @@ export const THEMES = {
       '--line': '#8fb0c2', '--male': '#5aa3d6', '--female': '#ef92b4',
       '--male-strong': '#1f78b4', '--female-strong': '#c94a7a',
       '--surface': '#f8fbfd', '--surface-2': '#eaf3f8', '--border': '#cfe0ea',
-      '--accent': '#1f6f99', '--accent-text': '#ffffff', '--placeholder': '#9fb9c8',
+      '--accent': '#1f6f99', '--accent-text': '#ffffff', '--placeholder': '#9fb9c8', '--deceased-card': '#dde8ee', '--deceased-badge': '#15303f', '--deceased-badge-text': '#ffffff',
     },
   },
 };

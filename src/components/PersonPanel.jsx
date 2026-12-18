@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from './Avatar.jsx';
+import MourningRibbon from './MourningRibbon.jsx';
 import {
-  RELATIONS, childrenOf, displayName, lifeSpan, pedigreeSet, siblingsOf, spouseOf,
+  RELATIONS, childrenOf, displayName, isDeceased, lifeSpan, pedigreeSet, siblingsOf, spouseOf,
 } from '../utils/tree.js';
 import { relationshipLabel } from '../utils/relationships.js';
 import { uploadPersonPhoto } from '../utils/photos.js';
@@ -12,7 +13,12 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 function PersonLink({ person, onSelect, tag }) {
   return (
-    <button type="button" className={`details__link details__link--${person.gender}`} onClick={() => onSelect(person.id)}>
+    <button
+      type="button"
+      className={`details__link details__link--${person.gender} ${isDeceased(person) ? 'is-deceased' : ''}`}
+      onClick={() => onSelect(person.id)}
+      title={isDeceased(person) ? 'Deceased' : undefined}
+    >
       <Avatar person={person} size={28} />
       <span>
         <strong>{displayName(person)}</strong>
@@ -99,10 +105,15 @@ function PersonView({ tree, person: p, onEdit, onSelect, onAddRelative, onDelete
 
   return (
     <>
-      <div className="details__header">
+      <div className={`details__header ${isDeceased(p) ? 'is-deceased' : ''}`}>
         <div className="avatar-upload">
           <Avatar person={p} size={88} />
           {isRoot && <span className="you-badge you-badge--large">You</span>}
+          {isDeceased(p) && (
+            <span className="deceased-badge deceased-badge--large" title="Deceased" aria-label="Deceased">
+              <MourningRibbon size={15} />
+            </span>
+          )}
           <button
             type="button"
             className="avatar-upload__btn"
@@ -123,7 +134,14 @@ function PersonView({ tree, person: p, onEdit, onSelect, onAddRelative, onDelete
         {photoError && <p className="form-error details__photo-error">{photoError}</p>}
         <h2>{displayName(p)}</h2>
         <p className="details__years">{lifeSpan(p) || 'Dates unknown'}</p>
-        <span className="details__badge">{relation}</span>
+        <div className="details__badges">
+          <span className="details__badge">{relation}</span>
+          {isDeceased(p) && (
+            <span className="details__badge details__badge--deceased">
+              <MourningRibbon size={11} /> Deceased{p.death ? ` ${p.death}` : ''}
+            </span>
+          )}
+        </div>
       </div>
 
       <button type="button" className="btn btn--primary btn--block" onClick={onEdit}>Edit details</button>

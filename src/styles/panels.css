@@ -165,3 +165,10 @@
 .confirm-dialog__type input:focus { border-color: #c0392b; box-shadow: 0 0 0 3px color-mix(in srgb, #c0392b 15%, transparent); }
 .confirm-dialog__type-hint { color: #c0392b; font-size: 12px; }
 .confirm-dialog__actions .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* deceased: panel header and relative links */
+.details__header.is-deceased .avatar-upload > .avatar { filter: grayscale(1); }
+.details__badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.details__badges .details__badge { margin-top: 0; }
+.details__badge--deceased { display: inline-flex; align-items: center; gap: 5px; background: var(--deceased-badge, #1f1f1f); color: var(--deceased-badge-text, #fff); }
+.details__link.is-deceased .avatar { filter: grayscale(1); }

@@ -1,5 +1,6 @@
 import Avatar from './Avatar.jsx';
-import { displayName, lifeSpan } from '../utils/tree.js';
+import MourningRibbon from './MourningRibbon.jsx';
+import { displayName, isDeceased, lifeSpan } from '../utils/tree.js';
 
 const genText = (g) => (g > 0 ? `↑${g}` : `↓${-g}`);
 const genTitle = (g) => `${Math.abs(g)} generation${Math.abs(g) === 1 ? '' : 's'} ${g > 0 ? 'above' : 'below'} you`;
@@ -8,6 +9,7 @@ export default function PersonCard({
   person, isRoot, title, generation = 0, canAddParents, highlightAdd, selected, onSelect, onAddParents,
 }) {
   const named = Boolean(person.name?.trim());
+  const deceased = isDeceased(person);
   return (
     <div className="person-slot">
       {canAddParents && (
@@ -32,16 +34,22 @@ export default function PersonCard({
           isRoot && 'person-card--focus',
           selected && 'person-card--selected',
           person.placeholder && !named && 'person-card--placeholder',
+          deceased && 'person-card--deceased',
         ].filter(Boolean).join(' ')}
         onClick={(e) => {
           e.stopPropagation();
           onSelect(person.id);
         }}
-        title={displayName(person)}
+        title={deceased ? `${displayName(person)} (deceased)` : displayName(person)}
       >
         <span className="card-avatar">
           <Avatar person={person} size={isRoot ? 72 : 52} />
           {isRoot && <span className="you-badge">You</span>}
+          {deceased && (
+            <span className="deceased-badge" title="Deceased" aria-label="Deceased">
+              <MourningRibbon size={11} />
+            </span>
+          )}
           {!isRoot && generation !== 0 && (
             <span className="gen-badge" title={genTitle(generation)} aria-label={genTitle(generation)}>
               {genText(generation)}
