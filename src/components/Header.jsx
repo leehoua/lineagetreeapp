@@ -5,7 +5,7 @@ import { initials } from '../utils/tree.js';
 export default function Header({
   user, title, stats, scale, showExtended, onToggleExtended, onAddRelative,
   onZoomIn, onZoomOut, onFit, onCollapse, onExpand,
-  onOpenAppearance, onOpenProfile, onResetTree, onLogout,
+  onOpenAppearance, onOpenProfile, onResetTree, onLogout, onPrint,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -55,6 +55,13 @@ export default function Header({
           <button type="button" className="btn btn--small btn--icon" onClick={onZoomIn} aria-label="Zoom in">+</button>
           <button type="button" className="btn btn--small" onClick={onFit}>Fit</button>
         </div>
+        <button type="button" className="btn btn--small" onClick={onPrint} title="Print the family tree (Ctrl+P)">
+          <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+            <path d="M5.5 7V3h9v4M5.5 14.5h-2a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1h-2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+            <path d="M5.5 11.5h9V17h-9z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          </svg>
+          <span className="hide-sm">Print</span>
+        </button>
         <button type="button" className="btn btn--small" onClick={onOpenAppearance}>
           <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
             <path d="M10 2a8 8 0 1 0 0 16c1 0 1.5-.7 1.5-1.4 0-.9-.7-1.2-.7-2 0-.8.6-1.4 1.4-1.4H14a4 4 0 0 0 4-4C18 5.3 14.4 2 10 2Z" fill="none" stroke="currentColor" strokeWidth="1.5" />

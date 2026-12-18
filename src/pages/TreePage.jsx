@@ -6,6 +6,7 @@ import PersonPanel from '../components/PersonPanel.jsx';
 import AppearancePanel from '../components/AppearancePanel.jsx';
 import ProfileModal from '../components/ProfileModal.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import PrintDialog from '../components/PrintDialog.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, apiUpload } from '../api.js';
@@ -55,6 +56,19 @@ export default function TreePage() {
   const [pending, setPending] = useState(null); // { id, snapshot } for a just-added person
   const [panel, setPanel] = useState(null); // 'appearance' | null
   const [profileOpen, setProfileOpen] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
+
+  // Ctrl+P / Cmd+P opens the print dialog (printing the screen itself would cut the tree off)
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        setPrintOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   const [fitRequest, setFitRequest] = useState(0);
   const [confirmState, setConfirmState] = useState(null);
@@ -454,6 +468,7 @@ export default function TreePage() {
         onOpenProfile={() => setProfileOpen(true)}
         onResetTree={resetTree}
         onLogout={logout}
+        onPrint={() => setPrintOpen(true)}
       />
 
       <main
@@ -528,6 +543,18 @@ export default function TreePage() {
             closeConfirm();
             run();
           }}
+        />
+      )}
+
+      {printOpen && (
+        <PrintDialog
+          tree={tree}
+          collapsed={collapsed}
+          showExtended={showExtended}
+          meta={meta}
+          stats={stats}
+          theme={settings.theme}
+          onClose={() => setPrintOpen(false)}
         />
       )}
 

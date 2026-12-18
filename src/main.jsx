@@ -5,6 +5,7 @@ import './styles/base.css';
 import './styles/tree.css';
 import './styles/panels.css';
 import './styles/auth.css';
+import './styles/print.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

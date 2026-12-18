@@ -1,0 +1,70 @@
+/* ── Print dialog (on screen) ───────────────────────── */
+.print-dialog { width: min(860px, 100%); }
+.print-dialog__body { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
+.print-dialog__options .checkbox { font-size: 13.5px; margin-bottom: 8px; }
+.print-dialog__options .segmented__opt { font-size: 12.5px; }
+
+.orientation-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.orientation-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px;
+  border: 2px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); cursor: pointer;
+}
+.orientation-opt.is-active { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.orientation-opt strong { font-size: 13px; }
+.orientation-opt small { font-size: 11px; color: var(--muted); }
+.orientation-icon { display: block; border: 2px solid currentColor; border-radius: 3px; margin-bottom: 4px; opacity: 0.75; }
+.orientation-icon--landscape { width: 34px; height: 24px; }
+.orientation-icon--portrait { width: 24px; height: 34px; }
+
+.print-dialog__preview {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  background: var(--surface-2); border-radius: 12px; padding: 18px 14px 12px; min-height: 340px; justify-content: center;
+}
+.print-preview { position: relative; overflow: hidden; background: var(--bg); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); }
+.print-preview__tree { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+.print-preview__tree .branch-toggle, .print-preview__tree .add-parents { display: none; }
+.print-preview__page { position: absolute; outline: 1px dashed color-mix(in srgb, var(--text) 45%, transparent); outline-offset: -1px; }
+.print-preview__page.is-skipped { background: repeating-linear-gradient(45deg, transparent 0 6px, color-mix(in srgb, var(--muted) 18%, transparent) 6px 7px); }
+.print-dialog__summary { margin: 0; font-size: 12.5px; color: var(--muted); text-align: center; }
+.print-dialog__summary strong { color: var(--text); }
+.print-dialog__warn {
+  margin: 0; font-size: 12.5px; color: #8a5a00; background: color-mix(in srgb, #e0a526 18%, transparent);
+  padding: 7px 10px; border-radius: 8px; text-align: center;
+}
+.print-dialog__actions { position: static; padding: 0; margin-top: 18px; }
+.print-dialog__tip { margin: 10px 0 0; font-size: 12px; color: var(--muted); text-align: right; }
+@media (max-width: 760px) { .print-dialog__body { grid-template-columns: 1fr; } }
+
+/* ── The printed pages ─────────────────────────────── */
+.print-root { display: none; }
+
+@media print {
+  body.printing-lineage > *:not(.print-root) { display: none !important; }
+  body.printing-lineage .print-root { display: block; }
+  body.printing-lineage { margin: 0; background: #fff; }
+
+  .print-root {
+    font-family: var(--font); color: var(--text);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .print-page { break-after: page; page-break-after: always; overflow: hidden; }
+  .print-page:last-child { break-after: auto; page-break-after: auto; }
+  .print-page__header {
+    height: 56px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 0;
+  }
+  .print-page__header h1 { font-family: var(--heading-font); font-size: 17px; margin: 0; }
+  .print-page__header p { margin: 2px 0 0; font-size: 10.5px; color: var(--muted); }
+  .print-page__meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 10px; color: var(--muted); }
+  .print-legend { display: inline-flex; align-items: center; gap: 5px; }
+  .print-legend .swatch { margin-left: 6px; }
+  .print-page__number { font-weight: 600; color: var(--text); }
+  .print-page__body { position: relative; overflow: hidden; display: flex; align-items: flex-start; background: var(--bg); }
+  .print-page__tree { position: relative; flex-shrink: 0; }
+  .print-root .branch-toggle, .print-root .add-parents { display: none !important; }
+  .print-root .person-card { box-shadow: none; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-top-width: 4px; }
+  .print-root .person-card--male { border-top-color: var(--male); }
+  .print-root .person-card--female { border-top-color: var(--female); }
+  .print-root .person-card:hover { transform: none; }
+  .print-root .links path.links__halo { stroke: var(--bg); }
+}
